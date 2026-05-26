@@ -1,0 +1,65 @@
+<?php defined('_JEXEC') or die;
+
+use Joomla\CMS\Helper\ModuleHelper;
+use Joomla\CMS\Router\Route;
+
+/** @var \Joomla\CMS\WebAsset\WebAssetManager $wa */
+$wa       = $app->getDocument()->getWebAssetManager();
+$template = $app->getTemplate();
+
+$moduleName = 'mod_call_to_action';
+
+// Base CSS (always loaded from module)
+$wa->registerAndUseStyle("{$moduleName}.base", "media/{$moduleName}/css/default.css", [], ['media' => 'all']);
+
+// Localized CSS from template
+// Compiled to: media/templates/site/{template}/css/{module}/local.css
+$localCss = "media/templates/site/{$template}/css/{$moduleName}/local.css";
+if (file_exists(JPATH_ROOT . "/{$localCss}")) {
+    $wa->registerAndUseStyle("{$moduleName}.local", $localCss, [], ['media' => 'all']);
+}
+
+// Localized JS from template
+// Compiled to: media/templates/site/{template}/js/{module}/local.js
+$localJs = "media/templates/site/{$template}/js/{$moduleName}/local.js";
+if (file_exists(JPATH_ROOT . "/{$localJs}")) {
+    $wa->registerAndUseScript("{$moduleName}.local", $localJs, ['version' => 'auto'], ['type' => 'module']);
+}
+
+$modId    = 'mod-cta-' . $module->id;
+$eyebrow  = $params->get('eyebrow', '');
+$title    = $params->get('title', '');
+$subtitle = $params->get('subtitle', '');
+
+// Bail if no title
+if (empty($title)) {
+    return;
+}
+
+// CTA link resolution
+$ctaLinktype = $params->get('cta_linktype', 'none');
+$ctaUrl      = '';
+$ctaText     = $params->get('cta_text', 'Mehr erfahren');
+$ctaTarget   = $params->get('cta_target', '_self');
+
+if ($ctaLinktype !== 'none') {
+    switch ($ctaLinktype) {
+        case 'url':
+            $ctaUrl = $params->get('cta_url', '');
+            break;
+        case 'article':
+            $articleId = (int) $params->get('cta_article', 0);
+            if ($articleId > 0) {
+                $ctaUrl = Route::_('index.php?option=com_content&view=article&id=' . $articleId);
+            }
+            break;
+        case 'menu':
+            $menuId = (int) $params->get('cta_menu', 0);
+            if ($menuId > 0) {
+                $ctaUrl = 'index.php?Itemid=' . $menuId;
+            }
+            break;
+    }
+}
+
+require ModuleHelper::getLayoutPath('mod_call_to_action', $params->get('layout', 'default'));
